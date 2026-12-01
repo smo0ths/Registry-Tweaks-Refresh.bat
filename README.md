@@ -1,14 +1,13 @@
-# Registry-Tweaks-Refresh.bat v1.2.3
+# Registry-Tweaks-Refresh.bat v1.2.4
 #### Windows 11 Registry Tweaks (press <kbd>⊞ Win+R</kbd> type "winver") tested up to 25H2 .9168
 #### this is what i use, make bat file and run in Safe Mode and Normal Mode and
 #### check log on desktop find ---------> CHANGE* keys and change them in RegCool.exe(or other) manually
 #### run often and after updates ect.
-#### sc triggerinfo SERVICENAME starttype= all used to restore MANUAL (TRIGGER START) and not just MANUAL but it might not maybe windows AI devs will create a way to restore 100% defaults
 #### registry changes are hardcore, you can press <kbd>⊞ Win+R</kbd> type "regedit" and Export your default .reg if you want a default backup
 #### use Autoruns64.exe to find out more about your PC's autoruns
 #### skim through for more info
 
-```python
+```bat
 @echo off
 
 :: echo "CHECK ADMIN RIGHTS USING FLTMC (WORKS WITHOUT SERVER SERVICE)"
@@ -264,12 +263,33 @@ goto invalidchoice
 echo "DISABLING WINDOWS COPILOT" >> "%log%"
 reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot" /v "TurnOffWindowsCopilot" /t REG_DWORD /d 1 /f >> "%log%" 2>&1
 reg add "HKLM\SYSTEM\CurrentControlSet\Services\WSAIFabricSvc" /v "Start" /t REG_DWORD /d 4 /f >> "%log%" 2>&1
-goto interestschoice
+goto SEARCHBARchoice
 
 :enablecopilot
 echo "ENABLING WINDOWS COPILOT" >> "%log%"
 reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot" /v "TurnOffWindowsCopilot" /t REG_DWORD /d 0 /f >> "%log%" 2>&1
 reg add "HKLM\SYSTEM\CurrentControlSet\Services\WSAIFabricSvc" /v "Start" /t REG_DWORD /d 2 /f >> "%log%" 2>&1
+goto SEARCHBARchoice
+
+:SEARCHBARchoice
+echo "Y DISABLES WINDOWS SEARCHBAR STUFF (IO FROM SEARCHINDEXER/SEARCHHOST AND 6X MSEDGEWEBVIEW2), N ENABLES/DEFAULTS"
+set /P SEARCHBARchoice=[Y/N]:
+if /I "%SEARCHBARchoice%"=="Y" goto disableSEARCHBAR
+if /I "%SEARCHBARchoice%"=="N" goto enableSEARCHBAR
+goto invalidchoice
+
+:disableSEARCHBAR
+echo "DISABLING WINDOWS SEARCHBAR STUFF" >> "%log%"
+reg add "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search" /v "SearchboxTaskbarMode" /t REG_DWORD /d 0 /f >> "%log%" 2>&1
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search" /v "DisableSearch" /t REG_DWORD /d 1 /f >> "%log%" 2>&1
+reg add "HKLM\SYSTEM\CurrentControlSet\Services\WSearch" /v "Start" /t REG_DWORD /d 4 /f >> "%log%" 2>&1
+goto interestschoice
+
+:enableSEARCHBAR
+echo "ENABLING WINDOWS SEARCHBAR STUFF" >> "%log%"
+reg add "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search" /v "SearchboxTaskbarMode" /t REG_DWORD /d 2 /f >> "%log%" 2>&1
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search" /v "DisableSearch" /t REG_DWORD /d 0 /f >> "%log%" 2>&1
+reg add "HKLM\SYSTEM\CurrentControlSet\Services\WSearch" /v "Start" /t REG_DWORD /d 2 /f >> "%log%" 2>&1
 goto interestschoice
 
 :interestschoice
@@ -611,8 +631,8 @@ reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProf
 reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games" /v "Scheduling Category" /t REG_SZ /d "Medium" /f >> "%log%" 2>&1
 reg add "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games" /v "SFIO Priority" /t REG_SZ /d "Normal" /f >> "%log%" 2>&1
 
-echo "BOOSTS/QUANTUM DEFAULT IS BALANCE/SAFER=26 (2:1/SHORT) EVEN/RESPONSIVE/SMOOTH=2 (1:1/SHORT) GAME ONLY/LEAST BACKGROUND=38 (3:1/SHORT)" >> "%log%"
-reg add "HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl" /v "Win32PrioritySeparation" /t REG_DWORD /d 26 /f >> "%log%" 2>&1
+echo "0x26 IS PROGRAMS 0x18 IS BACKGROUND SERVICES DEFAULT IS 2" >> "%log%"
+reg add "HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl" /v "Win32PrioritySeparation" /t REG_DWORD /d 0x26 /f >> "%log%" 2>&1
 
 echo "BORDERLESS FULLSCREEN: ALWAYS COMPOSITED BY DWM, SIMPLEST AND MOST STABLE BUT LESS EFFICIENT THAN FSE/EFSE(FO)" >> "%log%"
 echo "FULLSCREEN EXCLUSIVE (FSE): BYPASSES DWM FOR LOWEST LATENCY/BEST PERFORMANCE, BUT ALT TABBING IS SLOW/FLICKERY, FORCE IT BY CHECKING DISABLE FULLSCREEN OPTIMIZATIONS IN .EXE OR JUST SETTING GAME TO FULLSCREEN IF SUPPORTED" >> "%log%"
@@ -1040,8 +1060,8 @@ reg add "HKLM\SYSTEM\CurrentControlSet\Services\W32Time\Parameters" /v "Type" /t
 :: w32tm /resync /nowait
 :: w32tm /query /source
 
-:: echo "GAMEINPUT SERVICE (GAMEINPUT API WHO KNOWS)" >> "%log%"
-:: reg add "HKLM\SYSTEM\CurrentControlSet\Services\GameInputSvc" /v "Start" /t REG_DWORD /d 3 /f >> "%log%" 2>&1
+echo "GAMEINPUT SERVICE (GAMEINPUT API WHO KNOWS)" >> "%log%"
+reg add "HKLM\SYSTEM\CurrentControlSet\Services\GameInputSvc" /v "Start" /t REG_DWORD /d 4 /f >> "%log%" 2>&1
 :: sc triggerinfo GameInputSvc starttype= all 2>&1 | findstr /I "ERROR FAILED" >> "%log%"
 
 echo "XBOX STUFF (ONLY NEED XBOXGIP FOR CONTROLLER)" >> "%log%"
@@ -1085,15 +1105,6 @@ reg add "HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization" /v "RestrictClou
 reg add "HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization" /v "RestrictImplicitInkCollection" /t REG_DWORD /d 1 /f >> "%log%" 2>&1
 reg add "HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization" /v "RestrictImplicitTextCollection" /t REG_DWORD /d 1 /f >> "%log%" 2>&1
 reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\Personalization" /v "NoLockScreen" /t REG_DWORD /d 1 /f >> "%log%" 2>&1
-
-echo "YOU DON'T WANT SEARCH BOX AND RANDOM IO FROM SEARCHINDEXER/SEARCHHOST AND 6X MSEDGEWEBVIEW2" >> "%log%"
-reg add "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search" /v "SearchboxTaskbarMode" /t REG_DWORD /d 0 /f >> "%log%" 2>&1
-reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search" /v "DisableSearch" /t REG_DWORD /d 1 /f >> "%log%" 2>&1
-reg add "HKLM\SYSTEM\CurrentControlSet\Services\WSearch" /v "Start" /t REG_DWORD /d 4 /f >> "%log%" 2>&1
-:: echo "YOU WANT SEARCH BOX AND RANDOM IO FROM SEARCHINDEXER/SEARCHHOST AND 6X MSEDGEWEBVIEW2" >> "%log%"
-:: reg add "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search" /v "SearchboxTaskbarMode" /t REG_DWORD /d 2 /f >> "%log%" 2>&1
-:: reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search" /v "DisableSearch" /t REG_DWORD /d 0 /f >> "%log%" 2>&1
-:: reg add "HKLM\SYSTEM\CurrentControlSet\Services\WSearch" /v "Start" /t REG_DWORD /d 2 /f >> "%log%" 2>&1
 
 echo "FILE HISTORY SERVICE (FHSVC) STUFF DISABLED" >> "%log%"
 reg add "HKLM\SOFTWARE\Policies\Microsoft\Windows\FileHistory" /v "Disabled" /t REG_DWORD /d 1 /f >> "%log%" 2>&1
@@ -1327,8 +1338,9 @@ reg add "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management
 echo "SMART APP CONTROL" >> "%log%"
 reg add "HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy" /v "VerifiedAndReputablePolicyState" /t REG_DWORD /d 0 /f >> "%log%" 2>&1
 
-echo "DEFAULT CPU PRIORITY CONTROL" >> "%log%"
-reg add "HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl" /v "IRQ8Priority" /t REG_DWORD /d 0 /f >> "%log%" 2>&1
+echo "UNDOCUMENTED DEFAULT CPU PRIORITY CONTROL" >> "%log%"
+:: reg add "HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl" /v "IRQ8Priority" /t REG_DWORD /d 0 /f >> "%log%" 2>&1
+reg delete "HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl" /v "IRQ8Priority" /f >> "%log%" 2>&1
 
 echo "MAPS STUFF" >> "%log%"
 reg add "HKLM\SYSTEM\CurrentControlSet\Services\MapsBroker" /v "Start" /t REG_DWORD /d 4 /f >> "%log%" 2>&1
